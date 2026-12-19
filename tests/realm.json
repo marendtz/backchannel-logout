@@ -1,0 +1,7 @@
+{"realm": "demo", "enabled": true, "sslRequired": "none", "accessTokenLifespan": 3600,
+ "clients": [{"clientId": "orders", "publicClient": true, "standardFlowEnabled": false, "directAccessGrantsEnabled": true,
+   "attributes": {"backchannel.logout.url": "http://localhost:8099/backchannel-logout", "backchannel.logout.session.required": "true"},
+   "protocolMappers": [{"name": "audience-api", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+     "config": {"included.custom.audience": "api", "access.token.claim": "true"}}]}],
+ "users": [{"username": "anna", "enabled": true, "email": "anna@example.com", "emailVerified": true, "firstName": "Anna", "lastName": "Demo",
+   "credentials": [{"type": "password", "value": "demo-password", "temporary": false}]}]}

@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  KEYCLOAK_VERSION: 26.8.2
+  KEYCLOAK_SHA256: 321ffee62ec28fab18fe885d8cd62cc814edce72a35cd062dc81b504c1a406b3
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Download Keycloak
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/keycloak.zip" "https://github.com/keycloak/keycloak/releases/download/${KEYCLOAK_VERSION}/keycloak-${KEYCLOAK_VERSION}.zip"
+          echo "${KEYCLOAK_SHA256}  $RUNNER_TEMP/keycloak.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/keycloak.zip" -d "$RUNNER_TEMP"
+      - run: pip install --upgrade pip && pip install -e . --group dev
+      - run: ruff check .
+      - run: KEYCLOAK_HOME="$RUNNER_TEMP/keycloak-$KEYCLOAK_VERSION" pytest
