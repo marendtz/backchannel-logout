@@ -17,7 +17,6 @@ pytestmark = pytest.mark.skipif(not HOME, reason="KEYCLOAK_HOME is not set")
 
 ROOT = pathlib.Path(__file__).parent.parent
 KEYCLOAK = "http://localhost:8080"
-APP = "http://localhost:8099"
 ADMIN = "test-admin-only"
 MCP_HELLO = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
     "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}}
@@ -57,34 +56,61 @@ def keycloak(tmp_path_factory):
 
 
 @pytest.fixture(params=["fastapi_app", "fastmcp_server"])
-def call(request, keycloak):
-    """Starts one example; call(token) gives the status code."""
-    process = subprocess.Popen([sys.executable, "-m", "uvicorn", "--app-dir", "examples", "--port", "8099",
-                                "--log-level", "warning", f"{request.param}:app"], cwd=ROOT)
+def start(request, keycloak):
+    """start(port, recheck_seconds) runs one example as its own process and returns call(token) -> status code."""
+    running = []
 
-    def call(token):
-        headers = {"Authorization": f"Bearer {token}"}
-        if request.param == "fastapi_app":
-            return httpx.get(f"{APP}/orders", headers=headers).status_code
-        headers["Accept"] = "application/json, text/event-stream"
-        return httpx.post(f"{APP}/mcp", headers=headers, json=MCP_HELLO).status_code
+    def start(port=8099, recheck_seconds=60):
+        env = os.environ | {"API_SECRET": "demo-api-secret", "RECHECK_SECONDS": str(recheck_seconds)}
+        process = subprocess.Popen([sys.executable, "-m", "uvicorn", "--app-dir", "examples", "--port", str(port),
+                                    "--log-level", "warning", f"{request.param}:app"], cwd=ROOT, env=env)
+        running.append(process)
+        app = f"http://localhost:{port}"
+        wait_for(f"{app}/nothing-here", process)
 
-    try:
-        wait_for(f"{APP}/nothing-here", process)
-        yield call
-    finally:
-        process.terminate()
-        process.wait(10)
+        def call(token):
+            headers = {"Authorization": f"Bearer {token}"}
+            if request.param == "fastapi_app":
+                return httpx.get(f"{app}/orders", headers=headers).status_code
+            headers["Accept"] = "application/json, text/event-stream"
+            return httpx.post(f"{app}/mcp", headers=headers, json=MCP_HELLO).status_code
+
+        def stop():
+            process.terminate()
+            process.wait(10)
+
+        call.stop = stop
+        return call
+
+    yield start
+    for process in running:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(10)
 
 
-def password_grant(realm, client, username, password):
+@pytest.fixture
+def call(start):
+    return start()
+
+
+def seconds_until_refused(call, token, limit):
+    started = time.monotonic()
+    while call(token) == 200:
+        assert time.monotonic() - started < limit, "still accepted"
+        time.sleep(.05)
+    assert call(token) == 401
+    return time.monotonic() - started
+
+
+def password_grant(realm, client, username, password, scope="openid"):
     answer = httpx.post(f"{KEYCLOAK}/realms/{realm}/protocol/openid-connect/token", data={
-        "grant_type": "password", "client_id": client, "username": username, "password": password, "scope": "openid"})
+        "grant_type": "password", "client_id": client, "username": username, "password": password, "scope": scope})
     return answer.raise_for_status().json()["access_token"]
 
 
-def sign_in():
-    return password_grant("demo", "orders", "anna", "demo-password")
+def sign_in(scope="openid"):
+    return password_grant("demo", "orders", "anna", "demo-password", scope)
 
 
 def admin(method, path):
@@ -115,3 +141,44 @@ def test_signing_a_person_out_and_in_again(call):
 
     assert [call(t) for t in tokens] == [401, 401]
     assert call(sign_in()) == 200
+
+
+# ---- When no logout message arrives ------------------------------------------------
+
+def test_a_logout_missed_while_the_app_was_down(start):
+    app, token = start(), sign_in()
+    assert app(token) == 200
+    app.stop()
+
+    admin("DELETE", f"/sessions/{claims_of(token)['sid']}")
+
+    assert start()(token) == 401
+
+
+def test_two_workers_without_a_shared_store(start):
+    told, not_told = start(8099, recheck_seconds=3), start(8098, recheck_seconds=3)
+    token = sign_in()
+    assert (told(token), not_told(token)) == (200, 200)
+
+    admin("DELETE", f"/sessions/{claims_of(token)['sid']}")
+
+    print(f"told: {seconds_until_refused(told, token, 1):.2f} s")
+    print(f"not told: {seconds_until_refused(not_told, token, 4):.2f} s")
+
+
+def test_permanent_access(start):
+    app, token = start(), sign_in("openid offline_access")
+    assert app(token) == 200
+
+    admin("DELETE", f"/sessions/{claims_of(token)['sid']}?isOffline=true")
+
+    seconds_until_refused(app, token, 1)
+
+
+def test_permanent_access_taken_back_without_a_message(start):
+    app, token = start(recheck_seconds=3), sign_in("openid offline_access")
+    assert app(token) == 200
+
+    admin("DELETE", f"/users/{claims_of(token)['sub']}/consents/orders")
+
+    print(f"consent removed: {seconds_until_refused(app, token, 4):.2f} s")

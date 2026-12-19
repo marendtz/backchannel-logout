@@ -58,7 +58,8 @@ def client(receiver):
 def test_ends_only_the_named_session(client):
     assert not client.ended(sid="s1", sub="anna", iat=NOW)
     answer = client.out(signed())
-    assert (answer.status_code, answer.headers["cache-control"]) == (200, "no-store")
+    assert answer.status_code == 200
+    assert (answer.headers["cache-control"], answer.headers["connection"]) == ("no-store", "close")
     assert client.ended(sid="s1", sub="anna", iat=NOW)
     assert not client.ended(sid="s2", sub="anna", iat=NOW)
     assert not client.ended(sid="s3", sub="ben", iat=NOW)

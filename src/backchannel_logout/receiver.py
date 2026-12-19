@@ -10,12 +10,12 @@ import jwt
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from .introspection import Introspection
 from .stores import MemoryStore, Store
 
 EVENT = "http://schemas.openid.net/event/backchannel-logout"
 ALGORITHMS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512", "EdDSA"]
 MAX_BODY = 64 * 1024
-NO_STORE = {"Cache-Control": "no-store"}
 
 
 class InvalidLogoutToken(Exception):
@@ -36,6 +36,7 @@ class LogoutReceiver:
 
     keep_seconds must be at least as long as your longest token or session lives.
     After that time an ended session is forgotten.
+    recheck also asks the provider now and then, in case a logout message never arrived.
     """
 
     def __init__(
@@ -46,6 +47,7 @@ class LogoutReceiver:
         *,
         store: Store | None = None,
         keep_seconds: int = 24 * 3600,
+        recheck: Introspection | None = None,
         on_logout: Callable[[Logout], Awaitable[None]] | None = None,
     ) -> None:
         if isinstance(client_ids, str):
@@ -56,6 +58,7 @@ class LogoutReceiver:
             raise ValueError("client_ids must not be empty")
         self.store = store or MemoryStore()
         self.keep_seconds = keep_seconds
+        self.recheck = recheck
         self.on_logout = on_logout
         self._keys = jwt.PyJWKClient(jwks_url, timeout=5)
 
@@ -65,22 +68,33 @@ class LogoutReceiver:
         realm_url = realm_url.rstrip("/")
         return cls(realm_url, client_ids, f"{realm_url}/protocol/openid-connect/certs", **options)
 
-    async def is_ended(self, claims: Mapping[str, Any]) -> bool:
+    async def is_ended(self, claims: Mapping[str, Any], token: str | None = None) -> bool:
         """Whether the session behind these claims has ended.
 
         Pass the claims of an access token you have already verified, or the ID token claims
-        (sid, sub, iat) you kept in your own session. Errors of the store are raised: refuse the request then.
+        (sid, sub, iat) you kept in your own session. With recheck, pass the access token too.
+        Errors of the store and CheckFailed are raised: refuse the request then.
         """
+        if self.recheck and token is None:
+            raise TypeError("recheck needs the access token: is_ended(claims, token)")
         for kind in ("sid", "sub"):
             if value := claims.get(kind):
                 ended_at = await self.store.ended_at(self._key(kind, value))
                 # Later tokens are fine: the person signed in again, sometimes within the same provider session.
                 if ended_at is not None and claims.get("iat", 0) <= ended_at:
                     return True
-        return False
+        return bool(self.recheck and token) and not await self.recheck.is_active(token)
 
     async def endpoint(self, request: Request) -> Response:
         """The address that the identity provider calls with POST."""
+        response = await self._receive(request)
+        response.headers["Cache-Control"] = "no-store"
+        if request.scope.get("http_version", "").startswith("1"):
+            # Keycloak would keep the connection. After a restart of this app the next message would get lost in it.
+            response.headers["Connection"] = "close"
+        return response
+
+    async def _receive(self, request: Request) -> Response:
         token = await _logout_token(request)
         if token is None:
             return _refused("Send one logout_token as a form field.")
@@ -89,9 +103,9 @@ class LogoutReceiver:
         except InvalidLogoutToken as problem:
             return _refused(str(problem))
         except jwt.PyJWKClientConnectionError:
-            return JSONResponse({"error": "temporarily_unavailable"}, 503, NO_STORE)
+            return JSONResponse({"error": "temporarily_unavailable"}, 503)
         await self.end(logout)
-        return Response(status_code=200, headers=NO_STORE)
+        return Response(status_code=200)
 
     async def end(self, logout: Logout) -> None:
         kind, value = ("sid", logout.sid) if logout.sid else ("sub", logout.sub)
@@ -143,4 +157,4 @@ async def _logout_token(request: Request) -> str | None:
 
 
 def _refused(why: str) -> Response:
-    return JSONResponse({"error": "invalid_request", "error_description": why}, 400, NO_STORE)
+    return JSONResponse({"error": "invalid_request", "error_description": why}, 400)

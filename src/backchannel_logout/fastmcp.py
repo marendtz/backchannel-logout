@@ -1,8 +1,13 @@
 """FastMCP: a token verifier that also refuses tokens of ended sessions."""
 
+import logging
+
 from fastmcp.server.auth import AccessToken, TokenVerifier
 
+from .introspection import CheckFailed
 from .receiver import LogoutReceiver
+
+logger = logging.getLogger(__name__)
 
 
 class LogoutAwareVerifier(TokenVerifier):
@@ -13,6 +18,11 @@ class LogoutAwareVerifier(TokenVerifier):
 
     async def verify_token(self, token: str) -> AccessToken | None:
         access = await self._verifier.verify_token(token)
-        if access is None or await self._receiver.is_ended(access.claims):
+        if access is None:
             return None
-        return access
+        try:
+            ended = await self._receiver.is_ended(access.claims, token)
+        except CheckFailed as problem:
+            logger.warning("Refused a token: %s", problem)
+            return None
+        return None if ended else access
