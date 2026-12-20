@@ -104,6 +104,14 @@ def test_receiver_uses_it(provider):
     asyncio.run(run())
 
 
-def test_wrong_address():
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "http://login.example.com/introspect", "http://10.0.0.5/x"])
+def test_wrong_address(url):
+    # The secret and the tokens travel in clear text over http (RFC 7662 asks for TLS). Only this computer is fine.
     with pytest.raises(ValueError):
-        Introspection("file:///etc/passwd", "api", "x")
+        Introspection(url, "api", "x")
+
+
+@pytest.mark.parametrize("url", ["https://login.example.com/x", "http://localhost:8080/x", "http://127.0.0.1/x",
+                                 "http://[::1]:8080/x"])
+def test_right_address(url):
+    Introspection(url, "api", "x")

@@ -54,7 +54,7 @@ except CheckFailed:  # Keycloak cannot be asked: refuse
 | It got lost, or your app was down | when the token expires | within `every_seconds` |
 | It reached only one of several workers | the others: when the token expires | the others: within `every_seconds`, without Redis |
 
-It costs one call per token, worker and period. `orders-api` is a client in Keycloak with "Client authentication" on. Use the same public address of Keycloak that is in your tokens. If Keycloak is down, requests are refused once the last answer is older than `every_seconds`.
+It costs one call per token, worker and period. `orders-api` is a client in Keycloak with "Client authentication" on. Use the same public address of Keycloak that is in your tokens, with `https://` (`http://` only works for localhost: the secret would travel in clear text). If Keycloak is down, requests are refused once the last answer is older than `every_seconds`.
 
 ### Apps with their own cookie session
 

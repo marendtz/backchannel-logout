@@ -37,8 +37,11 @@ class Introspection:
         timeout_seconds: float = 5,
         max_tokens: int = 10_000,
     ) -> None:
-        if urlparse(url).scheme not in ("http", "https"):
-            raise ValueError("url must start with https:// or http://")
+        address = urlparse(url)
+        local = address.hostname in ("localhost", "127.0.0.1", "::1")
+        if not (address.scheme == "https" or (address.scheme == "http" and local)):
+            # The client secret and the tokens would travel in clear text. RFC 7662 asks for TLS.
+            raise ValueError("url must start with https:// (http:// only for localhost)")
         login = b64encode(f"{quote(client_id, safe='')}:{quote(client_secret, safe='')}".encode()).decode()
         self.url = url
         self.every_seconds = every_seconds
