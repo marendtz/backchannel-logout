@@ -95,6 +95,8 @@ The memory store also forgets everything when the app restarts. The regular chec
 
 ## Development
 
+The dev container in `.devcontainer/` (VS Code, JetBrains, Codespaces) sets up all of this, with a throwaway Keycloak in `KEYCLOAK_HOME`. Or by hand:
+
 ```sh
 pip install -e . --group dev
 ruff check . && pytest
