@@ -30,16 +30,19 @@ class MemoryStore:
 
 
 class RedisStore:
-    """For several workers or servers. Takes a redis.asyncio client."""
+    """For several workers or servers. Takes a redis.asyncio client. Needs Redis 6.2 or newer."""
 
     def __init__(self, client: Any, prefix: str = "backchannel-logout:") -> None:
         self._client = client
         self._prefix = prefix
 
     async def end(self, key: str, at: int, keep_seconds: int) -> None:
-        at = max(at, await self.ended_at(key) or at)
-        await self._client.set(self._prefix + key, at, ex=keep_seconds)
+        # ZADD GT only ever raises the time, in one step: two workers ending the same key at once cannot move it back.
+        async with self._client.pipeline(transaction=True) as pipe:
+            pipe.zadd(self._prefix + key, {"at": at}, gt=True)
+            pipe.expire(self._prefix + key, keep_seconds)
+            await pipe.execute()
 
     async def ended_at(self, key: str) -> int | None:
-        value = await self._client.get(self._prefix + key)
+        value = await self._client.zscore(self._prefix + key, "at")
         return None if value is None else int(value)

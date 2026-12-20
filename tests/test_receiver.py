@@ -157,3 +157,23 @@ def test_client_ids_must_be_a_list():
     for wrong in ("orders", []):
         with pytest.raises((TypeError, ValueError)):
             LogoutReceiver.keycloak(ISSUER, wrong)
+
+
+class NetworkRedis(fakeredis.FakeAsyncRedis):
+    """Lets other tasks run while a command travels, as a real connection does."""
+
+    async def execute_command(self, *args, **options):
+        await asyncio.sleep(0)
+        answer = await super().execute_command(*args, **options)
+        await asyncio.sleep(0)
+        return answer
+
+
+def test_two_logouts_at_once_keep_the_later_time():
+    # Two workers can receive logouts for the same session at the same moment.
+    store = RedisStore(NetworkRedis())
+
+    async def both():
+        await asyncio.gather(store.end("k", NOW, 60), store.end("k", NOW - 60, 60))
+        return await store.ended_at("k")
+    assert asyncio.run(both()) == NOW

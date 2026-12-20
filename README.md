@@ -83,7 +83,7 @@ The logout message reaches only one of them. Use the regular check above, or a s
 receiver = LogoutReceiver.keycloak(REALM, ["orders"], store=RedisStore(redis.asyncio.from_url("redis://...")))
 ```
 
-The memory store also forgets everything when the app restarts. The regular check covers that too.
+`RedisStore` needs Redis 6.2 or newer. The memory store also forgets everything when the app restarts. The regular check covers that too.
 
 ## Know the limits
 
