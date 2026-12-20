@@ -58,7 +58,7 @@ It costs one call per token, worker and period. `orders-api` is a client in Keyc
 
 ### Apps with their own cookie session
 
-Keep `sid`, `sub` and `iat` of the ID token in your session and pass them to `is_ended` on each request. Or delete sessions yourself:
+Keep `sid`, `sub` and `iat` of the ID token in your session and pass them to `is_ended` on each request. Sessions older than `keep_seconds` (default: one day) count as ended, so set it to your longest session. Or delete sessions yourself:
 
 ```python
 async def forget(logout):  # logout.sid is one session; without it, all sessions of logout.sub
@@ -90,7 +90,8 @@ receiver = LogoutReceiver.keycloak(REALM, ["orders"], store=RedisStore(redis.asy
 - Without the regular check, a lost message means access until the token expires.
 - Some ways of ending access send no message, for example when a person's consent is removed in Keycloak. The regular check notices them.
 - The regular check needs an access token. An app that keeps only a cookie can refresh its token now and then instead: that fails once the session has ended.
-- `keep_seconds` (default: one day) must be at least as long as your longest token or session lives.
+- `keep_seconds` (default: one day) must be at least as long as your longest token or session lives. Without the regular check, older ones count as ended: the store has forgotten what ended before.
+- A logout token that arrives twice is acted on once, and one without `exp` is refused.
 - This package does not check access tokens. Verify signature, issuer, audience and expiry first, as in [`examples/fastapi_app.py`](examples/fastapi_app.py).
 
 ## Development

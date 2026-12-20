@@ -1,6 +1,7 @@
 """Receives logout tokens and answers one question: has this session ended?"""
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Self
@@ -29,13 +30,14 @@ class Logout:
     sub: str | None
     sid: str | None
     at: int
+    jti: str = ""
 
 
 class LogoutReceiver:
     """One identity provider and the clients whose logouts this app accepts.
 
     keep_seconds must be at least as long as your longest token or session lives.
-    After that time an ended session is forgotten.
+    After that time an ended session is forgotten, so without recheck older tokens and sessions count as ended.
     recheck also asks the provider now and then, in case a logout message never arrived.
     """
 
@@ -83,7 +85,10 @@ class LogoutReceiver:
                 # Later tokens are fine: the person signed in again, sometimes within the same provider session.
                 if ended_at is not None and claims.get("iat", 0) <= ended_at:
                     return True
-        return bool(self.recheck and token) and not await self.recheck.is_active(token)
+        if self.recheck:
+            return not await self.recheck.is_active(token)
+        # The store has forgotten ends older than keep_seconds: such a session may have ended.
+        return claims.get("iat", 0) < time.time() - self.keep_seconds
 
     async def endpoint(self, request: Request) -> Response:
         """The address that the identity provider calls with POST."""
@@ -104,7 +109,11 @@ class LogoutReceiver:
             return _refused(str(problem))
         except jwt.PyJWKClientConnectionError:
             return JSONResponse({"error": "temporarily_unavailable"}, 503)
-        await self.end(logout)
+        # A repeated token is acknowledged but not acted on again. The store remembers its jti like an end.
+        seen = self._key("jti", logout.jti)
+        if await self.store.ended_at(seen) is None:
+            await self.end(logout)
+            await self.store.end(seen, logout.at, self.keep_seconds)
         return Response(status_code=200)
 
     async def end(self, logout: Logout) -> None:
@@ -124,7 +133,7 @@ class LogoutReceiver:
                 audience=self.client_ids,
                 issuer=self.issuer,
                 leeway=30,
-                options={"require": ["iss", "aud", "iat", "jti", "events"]},
+                options={"require": ["iss", "aud", "iat", "exp", "jti", "events"]},
             )
         except jwt.PyJWKClientConnectionError:
             raise
@@ -137,7 +146,7 @@ class LogoutReceiver:
             raise InvalidLogoutToken("A logout token must not have a nonce.")
         if not (sub or sid) or not all(isinstance(v, str) for v in (sub, sid) if v is not None):
             raise InvalidLogoutToken("The logout token names neither a person nor a session.")
-        return Logout(sub, sid, int(claims["iat"]))
+        return Logout(sub, sid, int(claims["iat"]), str(claims["jti"]))
 
     def _key(self, kind: str, value: str) -> str:
         return f"{self.issuer}|{kind}|{value}"

@@ -95,6 +95,7 @@ def test_an_old_logout_token_does_not_undo_a_newer_one(client):
     lambda: signed(iat=NOW + 600),
     lambda: signed(iat=None),
     lambda: signed(jti=None),
+    lambda: signed(exp=None),
     lambda: signed(events=None),
     lambda: signed(events={"other": {}}),
     lambda: signed(events=[EVENT]),
@@ -102,7 +103,7 @@ def test_an_old_logout_token_does_not_undo_a_newer_one(client):
     lambda: signed(sub=None, sid=None),
     lambda: signed(sid=5),
     lambda: "rubbish",
-], ids=["other key", "HS256", "unsigned", "issuer", "audience", "expired", "future", "no iat", "no jti",
+], ids=["other key", "HS256", "unsigned", "issuer", "audience", "expired", "future", "no iat", "no jti", "no exp",
         "no events", "other event", "events list", "nonce", "nobody", "sid type", "rubbish"])
 def test_refuses(client, token):
     assert client.out(token()).status_code == 400
@@ -177,3 +178,25 @@ def test_two_logouts_at_once_keep_the_later_time():
         await asyncio.gather(store.end("k", NOW, 60), store.end("k", NOW - 60, 60))
         return await store.ended_at("k")
     assert asyncio.run(both()) == NOW
+
+
+def test_a_repeated_logout_token_is_acted_on_once(client, receiver):
+    seen = []
+
+    async def note(logout):
+        seen.append(logout.sid)
+    receiver.on_logout = note
+    token = signed()
+    assert client.out(token).status_code == 200
+    assert client.out(token).status_code == 200
+    assert seen == ["s1"]
+    client.out(signed(jti="2"))
+    assert seen == ["s1", "s1"]
+
+
+def test_older_than_keep_seconds_counts_as_ended(receiver):
+    # The store forgets after keep_seconds, so it can no longer tell whether such a session ended.
+    receiver.keep_seconds = 3600
+    assert asyncio.run(receiver.is_ended({"sid": "s1", "sub": "anna", "iat": NOW - 7200}))
+    assert asyncio.run(receiver.is_ended({"sid": "s1", "sub": "anna"}))
+    assert not asyncio.run(receiver.is_ended({"sid": "s1", "sub": "anna", "iat": NOW - 60}))
