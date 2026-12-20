@@ -2,7 +2,7 @@
 
 Your identity provider ends a session. Your Python app ends it too, at once, even for tokens that are already out there.
 
-For FastAPI, Starlette and FastMCP, with Keycloak or any other provider that sends OpenID Connect back-channel logout messages. It is the app side of [Live Access for Keycloak](https://github.com/OWNER/live-access-for-keycloak), and works without it.
+For FastAPI, Starlette and FastMCP, with Keycloak or any other provider that sends OpenID Connect back-channel logout messages. It is the app side of [Live Access for Keycloak](https://github.com/marendtz/live-access-for-keycloak), and works without it.
 
 An API that only checks a token's signature accepts it until it expires. With this package the provider tells your app once, and your app remembers which sessions ended. No call to the provider per request. For lost messages there is an optional regular check.
 
