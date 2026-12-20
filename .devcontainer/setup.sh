@@ -2,8 +2,8 @@
 # Runs once when the dev container is created. Same versions and checksum as .github/workflows/ci.yml.
 set -eu
 
-KEYCLOAK_VERSION=26.8.2
-KEYCLOAK_SHA256=321ffee62ec28fab18fe885d8cd62cc814edce72a35cd062dc81b504c1a406b3
+KEYCLOAK_VERSION=26.8.3
+KEYCLOAK_SHA256=288125e5bcb833cd4fee47deeee4a01ede0d5100d2a024cd50f0955df077b726
 
 pip install --upgrade pip
 pip install -e . --group dev
