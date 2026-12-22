@@ -1,0 +1,8 @@
+#!/bin/sh
+# Refuses direct pushes to main. Stands in for branch protection until the ruleset is active.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Direct pushes to main are blocked. Push a branch and open a pull request." >&2
+    exit 1
+  fi
+done

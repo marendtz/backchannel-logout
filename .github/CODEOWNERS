@@ -1,0 +1,4 @@
+# Who is asked to review changes. The last matching line wins.
+# Add teammates here when they join, for example:
+#   /tests/  @marendtz @their-login
+* @marendtz
