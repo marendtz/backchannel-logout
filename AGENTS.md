@@ -10,6 +10,7 @@ Work in the dev container (`.devcontainer/`). It has Python 3.13, the package wi
 
 ```sh
 ruff check .
+mypy --strict src
 python -m pytest   # with KEYCLOAK_HOME set, also runs the examples against a real Keycloak
 ```
 

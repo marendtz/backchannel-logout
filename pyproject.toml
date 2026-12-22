@@ -15,8 +15,12 @@ dependencies = ["pyjwt[crypto]>=2.15", "starlette>=0.40"]
 [project.optional-dependencies]
 fastmcp = ["fastmcp>=4.2"]
 
+[project.urls]
+Repository = "https://github.com/marendtz/backchannel-logout"
+Changelog = "https://github.com/marendtz/backchannel-logout/blob/main/CHANGELOG.md"
+
 [dependency-groups]
-dev = ["fastapi", "fakeredis", "fastmcp>=4.2", "httpx", "pytest", "ruff", "uvicorn"]
+dev = ["fastapi", "fakeredis", "fastmcp>=4.2", "httpx", "mypy", "pytest", "ruff", "uvicorn"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
