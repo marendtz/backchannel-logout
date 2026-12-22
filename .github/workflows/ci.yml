@@ -37,10 +37,15 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/keycloak.zip" "https://github.com/keycloak/keycloak/releases/download/${KEYCLOAK_VERSION}/keycloak-${KEYCLOAK_VERSION}.zip"
           echo "${KEYCLOAK_SHA256}  $RUNNER_TEMP/keycloak.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/keycloak.zip" -d "$RUNNER_TEMP"
-      - run: pip install --upgrade pip && pip install -e . --group dev
-      - run: ruff check .
-      - run: mypy --strict src
-      - run: KEYCLOAK_HOME="$RUNNER_TEMP/keycloak-$KEYCLOAK_VERSION" pytest
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      # The dev tools come from uv.lock, so CI does not change when a new tool version comes out.
+      - run: uv sync --locked --python "$(which python)"
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync mypy --strict src
+      - run: KEYCLOAK_HOME="$RUNNER_TEMP/keycloak-$KEYCLOAK_VERSION" uv run --no-sync pytest
 
   secrets:
     runs-on: ubuntu-latest

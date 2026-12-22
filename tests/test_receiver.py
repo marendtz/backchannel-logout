@@ -200,3 +200,15 @@ def test_older_than_keep_seconds_counts_as_ended(receiver):
     assert asyncio.run(receiver.is_ended({"sid": "s1", "sub": "anna", "iat": NOW - 7200}))
     assert asyncio.run(receiver.is_ended({"sid": "s1", "sub": "anna"}))
     assert not asyncio.run(receiver.is_ended({"sid": "s1", "sub": "anna", "iat": NOW - 60}))
+
+
+def test_does_not_send_connection_over_http2(receiver):
+    # HTTP/2 forbids the Connection header.
+    from starlette.requests import Request
+
+    async def body():
+        return {"type": "http.request", "body": b"", "more_body": False}
+    request = Request({"type": "http", "method": "POST", "http_version": "2", "headers": [], "path": "/out"}, body)
+    response = asyncio.run(receiver.endpoint(request))
+    assert response.status_code == 400
+    assert "connection" not in response.headers

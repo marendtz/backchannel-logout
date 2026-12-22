@@ -20,12 +20,17 @@ Repository = "https://github.com/marendtz/backchannel-logout"
 Changelog = "https://github.com/marendtz/backchannel-logout/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-dev = ["fastapi", "fakeredis", "fastmcp>=4.2", "httpx", "mypy", "pytest", "ruff", "uvicorn"]
+dev = ["fastapi", "fakeredis", "fastmcp>=4.2", "httpx", "mypy", "pytest", "pytest-cov", "ruff", "uvicorn"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "--cov=backchannel_logout", "--cov-branch", "--cov-report=term-missing"]
+filterwarnings = ["error"]  # a deprecation fails the tests now, not the users later
 
 [tool.ruff]
 line-length = 120
 lint.select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 lint.per-file-ignores = { "tests/*" = ["S"] }
+
+[tool.coverage.report]
+fail_under = 100  # every line and branch is run by a test; keep it that way
