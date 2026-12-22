@@ -1,5 +1,7 @@
 # backchannel-logout
 
+[![CI](https://github.com/marendtz/backchannel-logout/actions/workflows/ci.yml/badge.svg)](https://github.com/marendtz/backchannel-logout/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/backchannel-logout)](https://pypi.org/project/backchannel-logout/)
+
 Your identity provider ends a session. Your Python app ends it too, at once, even for tokens that are already out there.
 
 For FastAPI, Starlette and FastMCP, with Keycloak or any other provider that sends OpenID Connect back-channel logout messages. It is the app side of [Live Access for Keycloak](https://github.com/marendtz/live-access-for-keycloak), and works without it.
