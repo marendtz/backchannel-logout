@@ -8,6 +8,10 @@ For FastAPI, Starlette and FastMCP, with Keycloak or any other provider that sen
 
 An API that only checks a token's signature accepts it until it expires. With this package the provider tells your app once, and your app remembers which sessions ended. No call to the provider per request. For lost messages there is an optional regular check.
 
+https://github.com/user-attachments/assets/953798f1-9db3-4bea-b19e-1ae0f8e8857e
+
+*One minute, together with [Live Access for Keycloak](https://github.com/marendtz/live-access-for-keycloak): an admin disconnects a person, and the API refuses their token at once, even when the logout message gets lost.*
+
 ## Use it
 
 ```sh
