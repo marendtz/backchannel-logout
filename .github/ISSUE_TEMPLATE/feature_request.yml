@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest a change. This project stays small on purpose, so start with the problem.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do today, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Optional. What would solve it?
