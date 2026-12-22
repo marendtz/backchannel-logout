@@ -14,6 +14,7 @@ env:
   KEYCLOAK_SHA256: 288125e5bcb833cd4fee47deeee4a01ede0d5100d2a024cd50f0955df077b726
 
 jobs:
+  # Job names are the required checks in .github/rulesets/main.json. Rename them in both places.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -36,6 +37,33 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/keycloak.zip" "https://github.com/keycloak/keycloak/releases/download/${KEYCLOAK_VERSION}/keycloak-${KEYCLOAK_VERSION}.zip"
           echo "${KEYCLOAK_SHA256}  $RUNNER_TEMP/keycloak.zip" | sha256sum --check
           unzip -q "$RUNNER_TEMP/keycloak.zip" -d "$RUNNER_TEMP"
-      - run: pip install --upgrade pip && pip install -e . --group dev
-      - run: ruff check .
-      - run: KEYCLOAK_HOME="$RUNNER_TEMP/keycloak-$KEYCLOAK_VERSION" pytest
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      # The dev tools come from uv.lock, so CI does not change when a new tool version comes out.
+      - run: uv sync --locked --python "$(which python)"
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync mypy --strict src
+      - run: KEYCLOAK_HOME="$RUNNER_TEMP/keycloak-$KEYCLOAK_VERSION" uv run --no-sync pytest
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history
+          persist-credentials: false
+      - name: Scan for secrets (gitleaks v8.30.1)
+        run: docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner
+
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the workflows for security mistakes
+        run: pipx run zizmor==1.32.0 --offline --min-severity medium .

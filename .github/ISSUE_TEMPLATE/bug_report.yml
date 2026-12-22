@@ -1,0 +1,38 @@
+name: Bug
+description: Something does not work as the README says.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: backchannel-logout and Python version
+      placeholder: "0.1.0, Python 3.13"
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Identity provider and framework, with versions
+      placeholder: "Keycloak 26.8.3, FastAPI 0.120"
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: Steps, so that someone else can do the same.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead
+      description: Error messages or log lines. Remove tokens, secrets and personal data first.
+    validations:
+      required: true

@@ -4,11 +4,17 @@ updates:
     directory: /
     schedule:
       interval: monthly
-  - package-ecosystem: pip
+    cooldown: # skip brand-new versions: a hijacked release is usually caught within days
+      default-days: 7
+  - package-ecosystem: uv
     directory: /
     schedule:
       interval: monthly
+    cooldown: # skip brand-new versions: a hijacked release is usually caught within days
+      default-days: 7
   - package-ecosystem: devcontainers
     directory: /
     schedule:
       interval: monthly
+    cooldown: # skip brand-new versions: a hijacked release is usually caught within days
+      default-days: 7

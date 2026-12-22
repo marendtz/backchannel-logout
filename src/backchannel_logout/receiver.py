@@ -85,10 +85,10 @@ class LogoutReceiver:
                 # Later tokens are fine: the person signed in again, sometimes within the same provider session.
                 if ended_at is not None and claims.get("iat", 0) <= ended_at:
                     return True
-        if self.recheck:
+        if self.recheck and token is not None:
             return not await self.recheck.is_active(token)
         # The store has forgotten ends older than keep_seconds: such a session may have ended.
-        return claims.get("iat", 0) < time.time() - self.keep_seconds
+        return bool(claims.get("iat", 0) < time.time() - self.keep_seconds)
 
     async def endpoint(self, request: Request) -> Response:
         """The address that the identity provider calls with POST."""

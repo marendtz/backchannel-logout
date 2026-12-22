@@ -11,17 +11,40 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["pyjwt[crypto]>=2.15", "starlette>=0.40"]
+keywords = ["oidc", "openid-connect", "back-channel-logout", "logout", "keycloak", "fastapi", "starlette", "fastmcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Session",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
 
 [project.optional-dependencies]
 fastmcp = ["fastmcp>=4.2"]
 
+[project.urls]
+Repository = "https://github.com/marendtz/backchannel-logout"
+Changelog = "https://github.com/marendtz/backchannel-logout/blob/main/CHANGELOG.md"
+Issues = "https://github.com/marendtz/backchannel-logout/issues"
+
 [dependency-groups]
-dev = ["fastapi", "fakeredis", "fastmcp>=4.2", "httpx", "pytest", "ruff", "uvicorn"]
+dev = ["fastapi", "fakeredis", "fastmcp>=4.2", "httpx", "mypy", "pytest", "pytest-cov", "ruff", "uvicorn"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "--cov=backchannel_logout", "--cov-branch", "--cov-report=term-missing"]
+filterwarnings = ["error"]  # a deprecation fails the tests now, not the users later
 
 [tool.ruff]
 line-length = 120
 lint.select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 lint.per-file-ignores = { "tests/*" = ["S"] }
+
+[tool.coverage.report]
+fail_under = 100  # every line and branch is run by a test; keep it that way

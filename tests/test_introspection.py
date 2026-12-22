@@ -115,3 +115,9 @@ def test_wrong_address(url):
                                  "http://[::1]:8080/x"])
 def test_right_address(url):
     Introspection(url, "api", "x")
+
+
+def test_keycloak_address():
+    recheck = Introspection.keycloak("https://login.example.com/realms/acme/", "api", "x", every_seconds=5)
+    assert recheck.url == "https://login.example.com/realms/acme/protocol/openid-connect/token/introspect"
+    assert recheck.every_seconds == 5

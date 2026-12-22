@@ -96,12 +96,4 @@ receiver = LogoutReceiver.keycloak(REALM, ["orders"], store=RedisStore(redis.asy
 
 ## Development
 
-The dev container in `.devcontainer/` (VS Code, JetBrains, Codespaces) sets up all of this, with a throwaway Keycloak in `KEYCLOAK_HOME`. Or by hand:
-
-```sh
-pip install -e . --group dev
-ruff check . && pytest
-KEYCLOAK_HOME=/path/to/keycloak pytest   # also runs the examples against a real Keycloak 26.8
-```
-
-Use a Keycloak you can throw away: the tests delete its H2 database. Security problems: see `SECURITY.md`. Apache-2.0.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md): a dev container with everything, or `uv sync --locked` and `uv run pytest`. Security problems: see [`SECURITY.md`](SECURITY.md). Apache-2.0.
