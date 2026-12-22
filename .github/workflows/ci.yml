@@ -14,6 +14,7 @@ env:
   KEYCLOAK_SHA256: 288125e5bcb833cd4fee47deeee4a01ede0d5100d2a024cd50f0955df077b726
 
 jobs:
+  # Job names are the required checks in .github/rulesets/main.json. Rename them in both places.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -39,3 +40,14 @@ jobs:
       - run: pip install --upgrade pip && pip install -e . --group dev
       - run: ruff check .
       - run: KEYCLOAK_HOME="$RUNNER_TEMP/keycloak-$KEYCLOAK_VERSION" pytest
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history
+          persist-credentials: false
+      - name: Scan for secrets (gitleaks v8.30.1)
+        run: docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner

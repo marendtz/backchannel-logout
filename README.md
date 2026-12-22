@@ -104,4 +104,12 @@ ruff check . && pytest
 KEYCLOAK_HOME=/path/to/keycloak pytest   # also runs the examples against a real Keycloak 26.8
 ```
 
+Work on a branch and open a pull request. `test (3.11)`, `test (3.13)` and `secrets` must be green before merging. Once per clone, run `git config core.hooksPath .githooks`, which blocks accidental pushes to `main`.
+
+GitHub enforces this only on a paid plan while the repository is private. Once it is public or upgraded, switch it on once:
+
+```sh
+gh api -X POST repos/marendtz/backchannel-logout/rulesets --input .github/rulesets/main.json
+```
+
 Use a Keycloak you can throw away: the tests delete its H2 database. Security problems: see `SECURITY.md`. Apache-2.0.
