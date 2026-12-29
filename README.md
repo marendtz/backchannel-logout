@@ -103,3 +103,5 @@ receiver = LogoutReceiver.keycloak(REALM, ["orders"], store=RedisStore(redis.asy
 ## Development
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md): a dev container with everything, or `uv sync --locked` and `uv run pytest`. Security problems: see [`SECURITY.md`](SECURITY.md). Apache-2.0.
+
+Copyright 2026 Maren Dietzel. Built with the help of Claude (Anthropic). I review and test the changes and am responsible for this project.
