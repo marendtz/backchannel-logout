@@ -23,10 +23,3 @@ Without `KEYCLOAK_HOME` the tests against Keycloak are skipped. Use a Keycloak y
 ## Pull requests
 
 Work on a branch and open a pull request. `test (3.11)`, `test (3.13)`, `secrets` and `workflows` must be green before merging. Once per clone, run `git config core.hooksPath .githooks`, which blocks accidental pushes to `main`.
-
-GitHub enforces this only on a paid plan while the repository is private. Once it is public or upgraded, switch it on once:
-
-```sh
-gh api -X POST repos/marendtz/backchannel-logout/rulesets --input .github/rulesets/main.json
-gh api -X POST repos/marendtz/backchannel-logout/rulesets --input .github/rulesets/tags.json
-```
